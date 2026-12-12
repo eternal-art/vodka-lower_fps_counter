@@ -786,7 +786,9 @@ mod copy {
         const AT_96_DPI: f32 = 0.75;
         let (dpi, client_height) = crate::host::shown_dpi().unwrap_or((96, back_height));
         let stretch = if client_height > 0 { back_height as f32 / client_height as f32 } else { 1.0 };
-        ((dpi as f32 / 96.0 * AT_96_DPI * stretch * 8.0).round() / 8.0).clamp(0.5, 4.0)
+        (((dpi as f32 / 96.0 * AT_96_DPI * stretch * 8.0).round() / 8.0)
+            .clamp(0.5, 4.0) * 0.85)
+            .max(0.5)
     }
 
     static DRAWN: [Mutex<Option<Drawn>>; 3] = [const { Mutex::new(None) }; 3];
@@ -914,9 +916,12 @@ mod copy {
         }
         let (x, y) = match place {
             Place::Middle => ((width - f.Width) / 2, (height - f.Height) / 2),
-            Place::Corner => (inset, inset),
+            Place::Corner => (width * 22 / 100, inset),
             Place::Top => ((width - f.Width) / 2, inset),
         };
+        if x + f.Width > width || y + f.Height > height {
+        return None;
+        }
         let from = D3D12_TEXTURE_COPY_LOCATION {
             // SAFETY: a borrowed pointer the location never releases.
             pResource: unsafe { std::mem::transmute_copy(buffer) },
